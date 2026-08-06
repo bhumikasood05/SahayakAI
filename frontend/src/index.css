@@ -1,0 +1,43 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --font-heading: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  
+  --bg-dark: #071A20;
+  --surface-dark: #0D2630;
+  --card-dark: #12313D;
+  --primary-cyan: #12C7E5;
+  --secondary-teal: #24E3C5;
+  --success-emerald: #20D67D;
+  --warning-amber: #F6B940;
+  --danger-red: #F04D5E;
+  --text-white: #FFFFFF;
+  --text-muted: #9FB8C4;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  background-color: #071A20 !important;
+  color: #FFFFFF !important;
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden !important;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  color: #FFFFFF;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
