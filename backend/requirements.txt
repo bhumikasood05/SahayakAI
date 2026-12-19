@@ -1,19 +1,30 @@
+# Core API & Server
 fastapi
-uvicorn
-sqlalchemy
+uvicorn[standard]
 pydantic
+python-multipart
+python-dotenv
+
+# Database
+sqlalchemy
 psycopg[binary]
+
+# Authentication & Security
 passlib[bcrypt]
 bcrypt==4.0.1
 python-jose[cryptography]
-python-multipart
-google-generativeai
-python-dotenv
-langchain
+
+# Multi-Agent Orchestration & RAG
+langgraph
 langchain-community
+langchain-groq
+langchain-huggingface
 langchain-text-splitters
+langsmith
+pypdf
 sentence-transformers
 faiss-cpu
-langchain
-sentence-transformers
-faiss-cpu
+
+# LLM Providers
+groq
+google-genai

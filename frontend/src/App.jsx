@@ -5,6 +5,7 @@ import DashboardHome from "./components/DashboardHome";
 import SymptomAnalyzer from "./components/SymptomAnalyzer";
 import PatientDashboard from "./components/PatientDashboard";
 import AuthModal from "./components/AuthModal";
+import { API_BASE_URL } from "./api";
 
 import "./App.css";
 
@@ -50,14 +51,19 @@ function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [token, setToken] = useState(localStorage.getItem("token") || "");
   const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem("user");
-    return savedUser ? JSON.parse(savedUser) : null;
+    try {
+      const savedUser = localStorage.getItem("user");
+      return savedUser ? JSON.parse(savedUser) : null;
+    } catch {
+      localStorage.removeItem("user");
+      return null;
+    }
   });
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [patient, setPatient] = useState(null);
   const [reports, setReports] = useState([]);
 
-  const API_BASE = "http://127.0.0.1:8000";
+  const API_BASE = API_BASE_URL;
 
   // Fetch patient profile and history when token is available
   useEffect(() => {

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import ResultCard from "./ResultCard";
+import { API_BASE_URL } from "../api";
 import { User, Calendar, Droplet, FileText, Activity, AlertCircle, History as HistoryIcon, RefreshCw, Sparkles, Settings, ShieldCheck, Check } from "lucide-react";
 
 function PatientDashboard({ token, activeTab = "history", onStartNewAnalysis }) {
@@ -9,7 +10,7 @@ function PatientDashboard({ token, activeTab = "history", onStartNewAnalysis }) 
   const [error, setError] = useState("");
   const [selectedReport, setSelectedReport] = useState(null);
 
-  const API_BASE = "http://127.0.0.1:8000";
+  const API_BASE = API_BASE_URL;
 
   useEffect(() => {
     fetchDashboardData();
@@ -38,6 +39,7 @@ function PatientDashboard({ token, activeTab = "history", onStartNewAnalysis }) 
       }
     } catch (err) {
       console.warn("Could not load backend patient history:", err);
+      setError("Could not connect to the backend API to load patient history. Please verify the server is running.");
     } finally {
       setLoading(false);
     }
@@ -61,7 +63,9 @@ function PatientDashboard({ token, activeTab = "history", onStartNewAnalysis }) 
             <Settings size={22} style={{ color: "#13D8F5" }} />
             <h2 style={{ fontSize: "20px", fontWeight: "800", margin: 0, color: "#ffffff" }}>Application Settings & Preferences</h2>
           </div>
-          <p style={{ color: "#9FB8C4", fontSize: "14px", margin: "0 0 24px 0" }}>Manage your AI clinical parameters, notification preferences, and privacy controls.</p>
+          <p style={{ color: "#9FB8C4", fontSize: "14px", margin: "0 0 24px 0" }}>
+            Preview of clinical AI parameters and active safety controls. Backend preference persistence is planned for a future update.
+          </p>
 
           <div className="grid-2" style={{ gap: "20px" }}>
             <div style={{ background: "#12313D", border: "1px solid rgba(19, 216, 245, 0.2)", borderRadius: "16px", padding: "20px" }}>
@@ -90,13 +94,19 @@ function PatientDashboard({ token, activeTab = "history", onStartNewAnalysis }) 
   }
 
   const patientName = patient?.name || "Guest Patient";
-  const patientAge = patient?.age || "34";
-  const patientGender = patient?.gender || "Female";
-  const patientBlood = patient?.blood_group || "O+";
+  const patientAge = patient?.age ?? "Not set";
+  const patientGender = patient?.gender || "Not set";
+  const patientBlood = patient?.blood_group || "Not set";
   const patientId = patient?.id ? `VS-${patient.id}` : "Guest Mode";
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+      {error && (
+        <div role="alert" className="clinical-disclaimer-bar">
+          <AlertCircle size={18} style={{ color: "#f59e0b", flexShrink: 0 }} />
+          <span>{error}</span>
+        </div>
+      )}
       {/* PATIENT HEADER PROFILE CARD */}
       <div className="patient-summary-card">
         <div className="summary-left-group">
@@ -139,7 +149,7 @@ function PatientDashboard({ token, activeTab = "history", onStartNewAnalysis }) 
           )}
         </div>
       ) : (
-        <div className="dashboard-history-layout" style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: "24px" }}>
+        <div className="dashboard-history-layout">
           {/* HISTORY SIDEBAR */}
           <div className="dark-glass-section" style={{ padding: "20px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: "12px", borderBottom: "1px solid rgba(255, 255, 255, 0.1)", marginBottom: "14px" }}>
@@ -156,7 +166,13 @@ function PatientDashboard({ token, activeTab = "history", onStartNewAnalysis }) 
                   month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
                 });
                 const rLvl = r.risk_assessment?.level || r.risk_assessment?.risk_level || "Moderate";
-                const badgeClass = String(rLvl).toLowerCase() === "high" || String(rLvl).toLowerCase() === "critical" ? "risk-pill-moderate" : "risk-pill-low";
+                const normalizedLevel = String(rLvl).toLowerCase();
+                const badgeClass =
+                  normalizedLevel === "high" || normalizedLevel === "critical"
+                    ? "risk-pill-high"
+                    : normalizedLevel === "moderate"
+                      ? "risk-pill-moderate"
+                      : "risk-pill-low";
 
                 return (
                   <div

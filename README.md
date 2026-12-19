@@ -1,265 +1,204 @@
-# SahayakAI - Multi-Agent RAG Elderly Healthcare Platform 🩺🤖
+# SahayakAI — Multi-Agent RAG Elderly Healthcare Support
 
-SahayakAI is a state-of-the-art, medically responsible, multi-agent AI system with Retrieval-Augmented Generation (RAG) designed specifically for elderly healthcare assessment, symptom analysis, disease risk evaluation, medication safety, and clinical decision support.
+An educational prototype exploring how a **7-node LangGraph multi-agent workflow** and **Retrieval-Augmented Generation (RAG)** over medical reference PDFs can help elderly patients and caregivers organize symptoms, understand risk levels, and review plain-language health summaries with source citations.
 
----
-
-## 📑 Table of Contents
-
-1. [System Architecture Diagram](#1-system-architecture-diagram)
-2. [Multi-Agent Architecture](#2-multi-agent-architecture)
-3. [LangGraph Workflow Diagram](#3-langgraph-workflow-diagram)
-4. [RAG Pipeline](#4-rag-pipeline)
-5. [Database Design / ER Diagram](#5-database-design--er-diagram)
-6. [API Documentation](#6-api-documentation)
-7. [Authentication and Authorization Flow](#7-authentication-and-authorization-flow)
-8. [Patient Memory Workflow](#8-patient-memory-workflow)
-9. [Testing Report](#9-testing-report)
-10. [Project Setup and Installation Guide](#10-project-setup-and-installation-guide)
-11. [Final Project Summary](#11-final-project-summary)
+> **Important Medical & Safety Disclaimer**  
+> SahayakAI is an **educational and decision-support prototype only**. It does **not** diagnose medical conditions, prescribe treatments, or replace a qualified doctor. In an emergency, contact local emergency services immediately.
 
 ---
 
-## 1. System Architecture Diagram
+## Problem Statement
 
-```mermaid
-graph TD
-    Client[React 18 Frontend - Dark Theme UI] <-->|JWT Authenticated REST API| Backend[FastAPI Core Server]
-    Backend <--> DB[(PostgreSQL / SQLite Database)]
-    Backend <-->|Graph Orchestration| Graph[LangGraph Multi-Agent Workflow]
-    Graph <-->|Similarity Search| RAG[FAISS Vector Store]
-    RAG <--> Embeddings[Sentence-Transformers all-MiniLM-L6-v2]
-    RAG <--> PDFs[Official Medical Guidelines - WHO / MoHFW / ICMR PDFs]
-    Graph <--> LLM[Llama-3.1-8b via Groq / LangChain]
-```
+Elderly patients and caregivers often face fragmented health information, confusing clinical terminology, and difficulty tracking symptoms across multiple visits. Generic chatbots can answer loosely without citing sources or keeping structured visit history.
 
----
+## Solution & Key Features
 
-## 2. Multi-Agent Architecture
-
-SahayakAI employs a specialized multi-agent architecture where autonomous AI agents collaborate deterministically to complete a clinical health evaluation:
-
-| Agent Name | Primary Responsibility | Input Context | Output Artifact |
-| :--- | :--- | :--- | :--- |
-| **RAG Retrieval Agent** | Searches FAISS vector store for relevant medical literature, guidelines, and citations | Symptoms, history, age context | `medical_context`, `rag_sources` |
-| **Clinical Diagnosis Agent** | Generates differential possible health conditions with confidence percentages (0-100%) | Symptoms, history, RAG context | `diagnosis` (`possible_conditions`, `reasoning`) |
-| **Risk Assessment Agent** | Computes risk level (`Low`, `Moderate`, `High`, `Critical`) & score (1-10) with reasoning | Symptoms, pain level, diagnosis | `risk_assessment` (`risk_level`, `risk_score`) |
-| **Treatment Recommendation Agent** | Provides general lifestyle, care, and monitoring guidance | Symptoms, diagnosis, medical context | `treatment` (`general_care`, `lifestyle`) |
-| **Drug Information Agent** | Analyzes current medications, purpose, side effects, and allergy warnings | Current meds, allergies, history | `drug_information` (`medications`, `safety`) |
-| **Patient Explanation Agent** | Translates complex clinical analysis into clear, elderly-friendly language | Diagnosis, risk, treatment | `patient_explanation` (`simple`, `severity`) |
-| **Patient Memory Agent** | Aggregates and structures patient encounter memory for database persistence | Entire graph state | `memory` (encounter history summary) |
+- **Structured Symptom Survey:** Captures symptoms, pain level (1–10), duration, medical history, current medications, and allergies.
+- **7-Node LangGraph Workflow:** Sequential state graph executing retrieval, differential possibilities, risk assessment, general care guidance, medication safety notes, elderly-friendly explanation, and encounter memory.
+- **RAG over Medical Guidelines:** Indexes user-supplied medical PDFs (e.g., WHO, MoHFW, ICMR reference documents placed in `backend/data/medical_pdfs/`) using HuggingFace embeddings (`all-MiniLM-L6-v2`) and FAISS for citation-backed context retrieval.
+- **JWT-Authenticated Patient History:** Users register/sign in with bcrypt-hashed passwords and JWT tokens; ownership checks restrict `GET /patients/{id}`, surveys, and reports to the owning account.
+- **Persistent Encounter Memory:** Saves surveys and serialized analysis reports to PostgreSQL (or local SQLite fallback for quick development).
+- **Caregiver-Friendly Report View:** Displays risk badges, differential possibilities, source snippets, and print-friendly summaries in a responsive dark-teal healthcare UI.
 
 ---
 
-## 3. LangGraph Workflow Diagram
+## Tech Stack (Verified from Code)
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 19, Vite 8, React Router 7, Framer Motion, Lucide React, Custom CSS |
+| **Backend** | Python 3.11+, FastAPI, Pydantic, SQLAlchemy |
+| **Database** | PostgreSQL (via `psycopg`) or local SQLite fallback (`DATABASE_URL`) |
+| **Auth & Security** | JWT (`python-jose`), bcrypt password hashing (`passlib`), environment-based `SECRET_KEY` & `CORS_ORIGINS` |
+| **AI & Orchestration** | LangGraph, LangChain Community/Core, Groq (`llama-3.1-8b-instant` / `llama-3.3-70b-versatile`), optional Google Gemini (`google-genai`), LangSmith tracing |
+| **RAG / Vector Search** | `pypdf` (`PyPDFLoader`), `RecursiveCharacterTextSplitter`, `sentence-transformers/all-MiniLM-L6-v2`, FAISS |
+
+---
+
+## System Architecture
 
 ```mermaid
 graph LR
-    Start([User Survey Submitted]) --> RAG[RAG Agent]
-    RAG --> Diagnosis[Diagnosis Agent]
-    Diagnosis --> Risk[Risk Agent]
-    Risk --> Treatment[Treatment Agent]
-    Treatment --> Drug[Drug Information Agent]
-    Drug --> Explanation[Patient Explanation Agent]
-    Explanation --> Memory[Patient Memory Agent]
-    Memory --> DBStore[(Store Report & Memory in DB)]
-    DBStore --> Finish([Return Report to React Dashboard])
-```
+    UI["React 19 Frontend\n(VITE_API_URL)"] -->|JWT Bearer REST| API["FastAPI Backend"]
+    API --> DB[("PostgreSQL / SQLite")]
+    API --> Graph["LangGraph 7-Node Workflow"]
 
----
-
-## 4. RAG Pipeline
-
-SahayakAI's Retrieval-Augmented Generation (RAG) system ingests authentic, publicly available government and international medical guidelines (World Health Organization ICOPE, Ministry of Health and Family Welfare India Clinical Protocols, Indian Council of Medical Research Guidelines).
-
-### RAG Steps:
-1. **PDF Ingestion & Metadata Mapping**: `PyPDFLoader` parses PDFs and extracts page numbers, source filenames, official document titles, and publishing organizations.
-2. **Text Chunking**: `RecursiveCharacterTextSplitter` creates 700-character chunks with 100-character overlaps.
-3. **Embeddings & Vector Indexing**: `HuggingFaceEmbeddings` (`sentence-transformers/all-MiniLM-L6-v2`) converts chunks into 384-dimensional dense vectors stored in a FAISS index.
-4. **Context & Citation Generation**: Top-$k$ similarity results are retrieved with exact metadata (`title`, `organization`, `source_file`, `page_section`, `score`, `snippet`) and injected directly into the LLM prompt and final UI report.
-
----
-
-## 5. Database Design / ER Diagram
-
-```mermaid
-erDiagram
-    USERS ||--o| PATIENTS : "has profile"
-    PATIENTS ||--o{ SURVEYS : "submits"
-    PATIENTS ||--o{ ANALYSIS_REPORTS : "receives"
-    SURVEYS ||--o{ ANALYSIS_REPORTS : "generates"
-
-    USERS {
-        int id PK
-        string name
-        string email UK
-        string password
-    }
-
-    PATIENTS {
-        int id PK
-        int user_id FK
-        int age
-        string gender
-        string blood_group
-        string medical_history
-        string allergies
-        string current_medications
-        string emergency_contact
-    }
-
-    SURVEYS {
-        int id PK
-        int patient_id FK
-        string symptoms
-        string disease_history
-        string medications
-        string allergies
-        int pain_level
-        string duration
-        datetime created_at
-    }
-
-    ANALYSIS_REPORTS {
-        int id PK
-        int patient_id FK
-        int survey_id FK
-        text diagnosis_data
-        text risk_data
-        text treatment_data
-        text drug_data
-        text explanation_data
-        text memory_data
-        text rag_data
-        datetime created_at
-    }
-```
-
----
-
-## 6. API Documentation
-
-### Base URL: `http://127.0.0.1:8000`
-
-#### Authentication Endpoints
-- `POST /users` - Register a new user account.
-- `POST /login` - Authenticate user credentials and receive JWT access token.
-
-#### Patient Profile Endpoints (Secured)
-- `POST /patients` - Create or update patient profile for authenticated user.
-- `GET /patients` - Get all patient records belonging to authenticated user.
-- `GET /patients/me` - Get current authenticated user's patient profile.
-- `GET /patients/{patient_id}` - Get patient profile by ID (Strict 403 Forbidden if owned by another user).
-
-#### Survey & AI Analysis Endpoints (Secured)
-- `POST /surveys` - Submit a new patient health survey.
-- `GET /surveys` - Retrieve all surveys submitted by authenticated user.
-- `POST /analyze/{survey_id}` - Trigger multi-agent LangGraph analysis and save permanent report in DB.
-
-#### Historical Reports / Memory Endpoints (Secured)
-- `GET /reports/patient/{patient_id}` - Retrieve historical AI reports and risk timeline for patient.
-
----
-
-## 7. Authentication and Authorization Flow
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User
-    participant Frontend as React App
-    participant API as FastAPI Backend
-    participant DB as Database
-
-    User->>Frontend: Enter Email & Password
-    Frontend->>API: POST /login
-    API->>DB: Query User by Email & Verify Password Hash
-    DB-->>API: User Record
-    API-->>Frontend: JWT Bearer Token
-    Frontend->>Frontend: Save Token in Session State
-    
-    User->>Frontend: Access Patient Dashboard
-    Frontend->>API: GET /reports/patient/1 (Header: Bearer Token)
-    API->>API: Decode JWT & Verify Signature
-    API->>DB: Verify Patient ID 1 belongs to Token User ID
-    alt Authorized
-        DB-->>API: Patient Reports
-        API-->>Frontend: HTTP 200 OK (Reports Array)
-    else Unauthorized
-        API-->>Frontend: HTTP 403 Forbidden
+    subgraph Pipeline["Sequential Agent Pipeline"]
+        RAG["1. RAG Retrieval"] --> Dx["2. Diagnosis"]
+        Dx --> Risk["3. Risk Assessment"]
+        Risk --> Tx["4. Treatment Guidance"]
+        Tx --> Drug["5. Drug Information"]
+        Drug --> Exp["6. Patient Explanation"]
+        Exp --> Mem["7. Memory Summary"]
     end
+
+    Graph --> RAG
+    RAG <--> FAISS[("FAISS Vector Index\n(local medical PDFs)")]
+    Pipeline <--> LLM["Groq / Gemini LLM"]
+    Mem --> DB
 ```
 
 ---
 
-## 8. Patient Memory Workflow
+## Project Structure
 
-1. **Survey Input**: Patient records symptoms, history, medications, allergies, pain level (1-10), and duration.
-2. **Multi-Agent Evaluation**: Agents evaluate symptoms against historical survey records.
-3. **Permanent Persistence**: Final diagnosis, risk assessment, drug information, patient explanation, and RAG sources are serialized as JSON strings in the `analysis_reports` table.
-4. **Historical Timeline & Comparison**: The React Patient Dashboard queries historical reports sorted by `created_at DESC` to render longitudinal risk level trends (`Low`, `Moderate`, `High`, `Critical`) and compare symptom changes over time.
+```text
+SahayakAI/
+├── backend/
+│   ├── app/
+│   │   ├── agents/          # 7 specialized agents + symptom helper
+│   │   ├── graph/           # LangGraph state, nodes, builder, router
+│   │   ├── rag/             # FAISS loader & citation retrieval
+│   │   ├── utils/           # JSON cleaning utilities
+│   │   ├── auth.py          # OAuth2 / JWT user dependency
+│   │   ├── database.py      # Env-configured SQLAlchemy engine (PG / SQLite)
+│   │   ├── gemini.py        # Optional Google Gemini adapter
+│   │   ├── groq.py          # Groq retry/fallback helper
+│   │   ├── llm.py           # Shared LangChain ChatGroq client
+│   │   ├── main.py          # FastAPI routes & CORS config
+│   │   ├── models.py        # User, Patient, Survey, AnalysisReport ORM
+│   │   ├── schemas.py       # Pydantic request/response models
+│   │   ├── security.py      # bcrypt & JWT helpers (no hardcoded secrets)
+│   │   └── vector_store.py  # PDF ingestion & FAISS index builder
+│   ├── tests/               # Auth unit test
+│   ├── .env.example         # Safe placeholder configuration
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── components/      # LandingPage, DashboardHome, SymptomAnalyzer, PatientDashboard, etc.
+│   │   ├── api.js           # Centralized API client (uses VITE_API_URL)
+│   │   ├── App.jsx
+│   │   └── App.css
+│   ├── .env.example
+│   └── package.json
+├── docs/
+│   └── SYSTEM_ARCHITECTURE.md
+├── LICENSE
+└── README.md
+```
 
 ---
 
-## 9. Testing Report
+## API Overview
 
-Comprehensive automated and edge-case testing was performed using Python test suites (`test_edge_cases.py`, `test_rag.py`, `test_workflow.py`).
+| Method | Endpoint | Auth | Purpose |
+| :--- | :--- | :-: | :--- |
+| `GET` | `/` | No | Health check |
+| `POST` | `/users` | No | Register a user account |
+| `POST` | `/login` | No | Sign in and obtain JWT access token |
+| `POST` | `/patients` | JWT | Create or update authenticated user's patient profile |
+| `GET` | `/patients/me` | JWT | Fetch current user's patient profile |
+| `GET` | `/patients/{id}` | JWT | Fetch patient by ID (owner only; `403` otherwise) |
+| `POST` | `/surveys` | JWT | Submit symptom survey |
+| `GET` | `/surveys` | JWT | List surveys for authenticated user |
+| `POST` | `/analyze/{survey_id}` | JWT | Run 7-node LangGraph analysis and persist report |
+| `GET` | `/reports/patient/{patient_id}` | JWT | Fetch historical reports (owner only) |
 
-| Test Case | Inputs / Scenario | Expected Result | Pass / Fail |
-| :--- | :--- | :--- | :---: |
-| **Confidence Normalization** | Decimal confidence values (`0.7`, `0.85`) | Formatted as percentage (`70%`, `85%`) | **PASS** ✅ |
-| **Missing Optional Fields** | Empty medications, allergies, or history | Handled gracefully without crash | **PASS** ✅ |
-| **Critical Multi-Symptom Case** | Chest pain, dyspnea, CAD, pain level 9/10 | Risk level = `High`/`Critical`, score 8/10 | **PASS** ✅ |
-| **Real RAG Citations** | Querying FAISS index with respiratory symptoms | Returns authentic titles & page citations | **PASS** ✅ |
-| **Authorization Check** | Accessing unauthorized patient record | HTTP 403 Forbidden returned | **PASS** ✅ |
-| **Pydantic Schema Serialization** | Full LangGraph response dictionary | Validates cleanly without circular refs | **PASS** ✅ |
+Interactive API documentation is available at `http://127.0.0.1:8000/docs` when the backend is running.
 
 ---
 
-## 10. Project Setup and Installation Guide
+## Local Setup & Installation
 
 ### Prerequisites
 - Python 3.11+
-- Node.js 18+ and npm
-- Groq API Key (in `.env`)
+- Node.js 18+
+- A Groq API key (and/or Gemini API key)
+- PostgreSQL (optional — omit `DATABASE_URL` to use local SQLite `sahayakai.db`)
 
-### 1. Backend Setup
+### 1. Backend
+
 ```powershell
 cd backend
-python -m venv venv311
-.\venv311\Scripts\activate
-pip install -r requirements.txt
-pip install pypdf
-
-# Build FAISS Vector Database with Real Medical PDFs
-python app/vector_store.py
-
-# Run FastAPI Backend Server
-uvicorn app.main:app --reload --port 8000
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+# Edit backend/.env with your GROQ_API_KEY, SECRET_KEY, and optional DATABASE_URL
 ```
 
-### 2. Frontend Setup
+To build the FAISS vector index, place medical reference PDFs in `backend/data/medical_pdfs/` (excluded from git) and run:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.vector_store
+```
+
+Start the FastAPI server:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+### 2. Frontend
+
 ```powershell
 cd frontend
 npm install
+Copy-Item .env.example .env
+# Set VITE_API_URL to your running backend URL (defaults to http://127.0.0.1:8000)
 npm run dev
 ```
 
-### 3. Running Edge-Case Verification Tests
-```powershell
-cd backend
-.\venv311\Scripts\python.exe test_edge_cases.py
-.\venv311\Scripts\python.exe test_rag.py
+### Deployment Note (Vercel)
+If deploying the frontend separately (e.g., on Vercel), set `VITE_API_URL` in the frontend project's environment variables to your deployed HTTPS backend URL, and add your Vercel origin to `CORS_ORIGINS` in the backend environment.
+
+---
+
+## Environment Variables (Safe Placeholders)
+
+**`backend/.env`**
+```env
+DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/sahayakai_db
+SECRET_KEY=replace_with_a_long_random_secret_key
+ACCESS_TOKEN_EXPIRE_MINUTES=60
+APP_ENV=development
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+GROQ_API_KEY=your_groq_api_key_here
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-2.0-flash
+```
+
+**`frontend/.env`**
+```env
+VITE_API_URL=http://127.0.0.1:8000
 ```
 
 ---
 
-## 11. Final Project Summary
+## Verification Status
 
-SahayakAI is now a fully functional, professional, secure, and medically responsible elderly healthcare AI platform:
-- **AI Output Fixed**: Confidence values properly display as percentages (e.g. 70%), risk scores display 1-10 with levels (`Low`, `Moderate`, `High`, `Critical`).
-- **Authentic RAG Citations**: Citations are dynamically retrieved from real ingested government and official medical PDFs (WHO, MoHFW, ICMR).
-- **Permanent Database Memory**: Full surveys and AI analysis reports are stored permanently in PostgreSQL/SQLite.
-- **JWT Authorization**: User data isolation is enforced across all endpoints.
-- **React Patient History Dashboard**: Intuitive, professional UI component displaying patient profile, survey history, and report comparisons.
-- **Thoroughly Verified**: All edge cases and workflow scripts tested and passing cleanly.
+- Python syntax verification (`py_compile`): passes across all backend Python modules.
+- Automated backend scripts live under `backend/` (`test_edge_cases.py`, `test_rag.py`, `test_workflow.py`, `tests/test_login.py`) and require installed ML/LLM packages + valid API keys to run end-to-end.
+- No live accuracy or clinical validation metrics are claimed.
+
+## Current Limitations & Future Improvements
+
+- **Not clinically validated:** Output is generated by general-purpose LLMs grounded in retrieved PDF snippets and should not be relied upon for diagnosis.
+- **Settings tab is preview-only:** Grounding strictness selector in the UI is not yet wired to a backend preference endpoint.
+- **Large stylesheet:** `frontend/src/App.css` would benefit from splitting into modular component stylesheets.
+- **Test consolidation:** Moving root-level scripts under `backend/tests/` and mocking LLM calls for CI pytest execution.
+- **Live backend deployment:** Hosting the FastAPI + FAISS backend alongside the Vercel frontend will enable a working public live demo.
+- **Accessibility & screenshots:** Adding captured UI screenshots and verifying WCAG contrast across all forms and modals.
+
+## License
+
+MIT License — see [LICENSE](LICENSE).

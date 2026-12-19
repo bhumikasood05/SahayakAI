@@ -7,7 +7,7 @@ from sqlalchemy import (
     Text
 )
 from sqlalchemy.orm import relationship
-from datetime import datetime
+from datetime import datetime, timezone
 
 from app.database import Base
 
@@ -86,7 +86,7 @@ class Survey(Base):
     allergies = Column(String(500))
     pain_level = Column(Integer)
     duration = Column(String(100))
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     patient = relationship("Patient", back_populates="surveys")
     reports = relationship(
@@ -121,7 +121,7 @@ class AnalysisReport(Base):
     explanation_data = Column(Text)
     memory_data = Column(Text)
     rag_data = Column(Text)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     patient = relationship("Patient", back_populates="reports")
     survey = relationship("Survey", back_populates="reports")

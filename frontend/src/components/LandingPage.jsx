@@ -80,8 +80,15 @@ function LandingPage({ onStartAnalysis, onOpenAuth, token }) {
               </div>
               <div className="trust-indicator">
                 <Lock size={18} style={{ color: "#a7f3d0" }} />
-                <span>Encrypted & Private</span>
+                <span>JWT-Protected Access</span>
               </div>
+            </div>
+
+            <div className="clinical-disclaimer-bar" role="note">
+              <AlertTriangle size={16} style={{ color: "#fbbf24", flexShrink: 0 }} />
+              <span>
+                <strong>Educational Prototype:</strong> SahayakAI provides informational support only and is not a medical diagnosis or substitute for professional healthcare advice.
+              </span>
             </div>
           </div>
 

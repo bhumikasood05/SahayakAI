@@ -1,7 +1,11 @@
-const BASE_URL = "http://127.0.0.1:8000";
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"
+).replace(/\/+$/, "");
+
+const BASE_URL = API_BASE_URL;
 
 // Helper for Auth headers
-const getHeaders = (token) => {
+export const getHeaders = (token) => {
   const headers = { "Content-Type": "application/json" };
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
@@ -18,8 +22,8 @@ async function safeFetch(url, options = {}) {
       localStorage.removeItem("user");
     }
     return response;
-  } catch (err) {
-    throw new Error("Backend server unavailable (http://127.0.0.1:8000). Please check if backend is running.");
+  } catch {
+    throw new Error(`Backend server unavailable (${BASE_URL}). Please check if backend is running.`);
   }
 }
 

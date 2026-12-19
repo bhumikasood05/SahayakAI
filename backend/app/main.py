@@ -3,8 +3,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 import json
+import logging
 from typing import List
 
+from app.config import CORS_ORIGINS
 from app.database import engine, Base, SessionLocal
 from app import models
 import app.schemas as schemas
@@ -37,16 +39,15 @@ app = FastAPI(
 )
 
 
+logger = logging.getLogger(__name__)
+
 # =========================================================
 # CORS CONFIGURATION
 # =========================================================
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]
@@ -373,9 +374,12 @@ def analyze_patient(
 
     try:
         result = analyze_health(graph_state)
-    except Exception as e:
-        print("\n========== AI ANALYSIS ERROR ==========\n", str(e), "\n========================================\n")
-        raise HTTPException(status_code=500, detail=f"AI analysis failed: {str(e)}")
+    except Exception:
+        logger.exception("AI analysis pipeline failed for survey_id=%s", survey_id)
+        raise HTTPException(
+            status_code=500,
+            detail="AI analysis failed. Please try again later.",
+        )
 
     memory = result.get("memory", {})
     if isinstance(memory, dict) and "memory" in memory:
@@ -409,8 +413,8 @@ def analyze_patient(
         )
         db.add(new_report)
         db.commit()
-    except Exception as db_err:
-        print("Failed to store permanent analysis report in DB:", db_err)
+    except Exception:
+        logger.exception("Failed to store analysis report for survey_id=%s", survey.id)
         db.rollback()
 
     return {

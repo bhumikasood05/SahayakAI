@@ -1,127 +1,60 @@
-# =========================
 # Python
-# =========================
-
 __pycache__/
 *.py[cod]
-*.pyc
 *.pyo
+.pytest_cache/
 
 # Virtual environments
 .venv/
 venv/
+venv311/
 env/
 ENV/
+**/.venv/
+**/venv/
 
-# Python environment / secrets
+# Environment variables & secrets
 .env
 .env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*.local
+backend/.env
 
-# Python databases / local data
+# Local databases & debug artifacts
 *.db
+*.sqlite3
+backend/auth_out.txt
 
-# =========================
 # Node.js
-# =========================
-
 node_modules/
-jspm_packages/
-web_modules/
-
-# npm / yarn logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# =========================
-# IDE / Editor
-# =========================
-
-.vscode/
-.idea/
-
-# =========================
-# Logs
-# =========================
-
-logs/
-*.log
-
-# =========================
-# Build outputs / caches
-# =========================
-
+# Build outputs & caches
 dist/
 build/
 .eslintcache
 .npm/
 
-# =========================
-# AI / ML generated files
-# =========================
-
+# Generated AI / RAG files & local PDFs
 faiss_index/
 embeddings/
 models/
 checkpoints/
 vector_db/
+backend/embeddings/
+backend/models/
+backend/data/medical_pdfs/
 
-# =========================
-# Temporary files
-# =========================
-
+# Temporary, logs & IDE files
+logs/
+*.log
 temp.pdf
 *.tmp
 *.temp
 *.bak
-
-# =========================
-# OS files
-# =========================
-
+.vscode/
+.idea/
+.ipynb_checkpoints/
 .DS_Store
 Thumbs.db
-
-# =========================
-# Jupyter
-# =========================
-
-.ipynb_checkpoints/
-
-# Python virtual environments - anywhere in project
-**/venv/
-**/.venv/
-# Virtual environments
-.venv/
-venv/
-env/
-ENV/
-**/venv/
-**/.venv/
-
-# Backend virtual environments
-backend/venv/
-backend/venv311/
-
-# Backend Python cache
-backend/__pycache__/
-backend/**/__pycache__/
-
-# Backend test cache
-backend/.pytest_cache/
-
-# Backend secrets
-backend/.env
-
-# Backend generated AI files
-backend/embeddings/
-backend/models/
-
-# Local medical/reference PDFs
-backend/data/medical_pdfs/
-
-# Local authentication/debug output
-backend/auth_out.txt
