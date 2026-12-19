@@ -1,4 +1,20 @@
+<div align="center">
+
+<img src="docs/cover.png" width="100%" alt="SahayakAI — Multi-Agent RAG Elderly Healthcare Support"/>
+
+<br/>
+
+<p>
+  <a href="https://sahayak-ai-ecru.vercel.app/"><img src="https://img.shields.io/badge/Frontend_Preview-Vercel-0F172A?style=flat-square&color=38BDF8" alt="Frontend Preview"/></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1E293B?style=flat-square" alt="MIT License"/></a>
+  <img src="https://img.shields.io/badge/Scope-Educational_Prototype-0F172A?style=flat-square&color=8B5CF6" alt="Educational Prototype"/>
+</p>
+
+</div>
+
 # SahayakAI — Multi-Agent RAG Elderly Healthcare Support
+
+> **Frontend Preview:** [sahayak-ai-ecru.vercel.app](https://sahayak-ai-ecru.vercel.app/) *(UI preview only — requires a deployed FastAPI backend configured via `VITE_API_URL` for live multi-agent analysis.)*
 
 An educational prototype exploring how a **7-node LangGraph multi-agent workflow** and **Retrieval-Augmented Generation (RAG)** over medical reference PDFs can help elderly patients and caregivers organize symptoms, understand risk levels, and review plain-language health summaries with source citations.
 
