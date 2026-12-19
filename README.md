@@ -222,37 +222,71 @@ Comprehensive automated and edge-case testing was performed using Python test su
 
 ### Prerequisites
 - Python 3.11+
-- Node.js 18+ and npm
-- Groq API Key (in `.env`)
+- Node.js 20+ and npm
+- PostgreSQL 15+ (local development)
+- A Groq API key for the current agent workflow
 
-### 1. Backend Setup
+### 1. Backend Setup (Windows PowerShell)
+
 ```powershell
 cd backend
-python -m venv venv311
-.\venv311\Scripts\activate
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -r requirements.txt
-pip install pypdf
+Copy-Item .env.example .env
+```
 
-# Build FAISS Vector Database with Real Medical PDFs
-python app/vector_store.py
+Edit `.env` and set:
+- `DATABASE_URL`: your local PostgreSQL connection string, for example `postgresql+psycopg://USER:PASSWORD@localhost:5432/sahayakai_db`.
+- `SECRET_KEY`: a unique random secret of at least 32 characters. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+- `GROQ_API_KEY`: your provider key, stored only in this backend environment.
+- `CORS_ORIGINS`: comma-separated exact frontend origins.
 
-# Run FastAPI Backend Server
-uvicorn app.main:app --reload --port 8000
+Create the PostgreSQL database before starting the API. Never commit `backend/.env`, real credentials, patient records, or private medical PDFs.
+
+Add permitted public reference PDFs to `backend/data/medical_pdfs/` and build the local FAISS index:
+
+```powershell
+python -c "from app.vector_store import build_vector_store; build_vector_store()"
+```
+
+Only use documents whose source, publication/version date, and reuse terms you have verified. If no index is available, the RAG layer returns an empty source list rather than inventing citations.
+
+Start the backend from the `backend` directory:
+
+```powershell
+python -m uvicorn app.main:app --reload --port 8000
 ```
 
 ### 2. Frontend Setup
+
+Open a second terminal:
+
 ```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-### 3. Running Edge-Case Verification Tests
+Open the Vite URL printed in the terminal (normally `http://localhost:5173`).
+
+### 3. Verification
+
+Run available backend tests from `backend`:
+
 ```powershell
-cd backend
-.\venv311\Scripts\python.exe test_edge_cases.py
-.\venv311\Scripts\python.exe test_rag.py
+python -m pytest -q
 ```
+
+Run frontend checks from `frontend`:
+
+```powershell
+npm run lint
+npm run build
+```
+
+The repository has legacy test scripts as well; inspect their required services and test data before running them. A passing build does not establish clinical validity or production security.
 
 ---
 
