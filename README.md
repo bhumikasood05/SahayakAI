@@ -1,6 +1,8 @@
 # SahayakAI - Multi-Agent RAG Elderly Healthcare Platform 🩺🤖
 
-SahayakAI is a state-of-the-art, medically responsible, multi-agent AI system with Retrieval-Augmented Generation (RAG) designed specifically for elderly healthcare assessment, symptom analysis, disease risk evaluation, medication safety, and clinical decision support.
+SahayakAI is an educational elderly-care support prototype combining FastAPI, React, LangGraph, retrieval-augmented generation (RAG), and patient records. It organizes reported information into cautious summaries for discussion with a qualified healthcare professional.
+
+> **Important safety notice:** This is not a medical device, diagnostic system, emergency service, or substitute for a licensed clinician. AI-generated conditions, risk labels, medication information, and care suggestions may be incomplete or incorrect and have not been clinically validated. Never use outputs to start, stop, or change medication or delay urgent care. Citations must originate from retrieved local documents; an unavailable index is not medical evidence. Use synthetic data for demos and never upload identifiable patient information to an unapproved environment.
 
 ---
 
@@ -220,46 +222,81 @@ Comprehensive automated and edge-case testing was performed using Python test su
 
 ### Prerequisites
 - Python 3.11+
-- Node.js 18+ and npm
-- Groq API Key (in `.env`)
+- Node.js 20+ and npm
+- PostgreSQL 15+ (local development)
+- A Groq API key for the current agent workflow
 
-### 1. Backend Setup
+### 1. Backend Setup (Windows PowerShell)
+
 ```powershell
 cd backend
-python -m venv venv311
-.\venv311\Scripts\activate
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -r requirements.txt
-pip install pypdf
+Copy-Item .env.example .env
+```
 
-# Build FAISS Vector Database with Real Medical PDFs
-python app/vector_store.py
+Edit `.env` and set:
+- `DATABASE_URL`: your local PostgreSQL connection string, for example `postgresql+psycopg://USER:PASSWORD@localhost:5432/sahayakai_db`.
+- `SECRET_KEY`: a unique random secret of at least 32 characters. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+- `GROQ_API_KEY`: your provider key, stored only in this backend environment.
+- `CORS_ORIGINS`: comma-separated exact frontend origins.
 
-# Run FastAPI Backend Server
-uvicorn app.main:app --reload --port 8000
+Create the PostgreSQL database before starting the API. Never commit `backend/.env`, real credentials, patient records, or private medical PDFs.
+
+Add permitted public reference PDFs to `backend/data/medical_pdfs/` and build the local FAISS index:
+
+```powershell
+python -c "from app.vector_store import build_vector_store; build_vector_store()"
+```
+
+Only use documents whose source, publication/version date, and reuse terms you have verified. If no index is available, the RAG layer returns an empty source list rather than inventing citations.
+
+Start the backend from the `backend` directory:
+
+```powershell
+python -m uvicorn app.main:app --reload --port 8000
 ```
 
 ### 2. Frontend Setup
+
+Open a second terminal:
+
 ```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-### 3. Running Edge-Case Verification Tests
+Open the Vite URL printed in the terminal (normally `http://localhost:5173`).
+
+### 3. Verification
+
+Run available backend tests from `backend`:
+
 ```powershell
-cd backend
-.\venv311\Scripts\python.exe test_edge_cases.py
-.\venv311\Scripts\python.exe test_rag.py
+python -m pytest -q
 ```
+
+Run frontend checks from `frontend`:
+
+```powershell
+npm run lint
+npm run build
+```
+
+The repository has legacy test scripts as well; inspect their required services and test data before running them. A passing build does not establish clinical validity or production security.
 
 ---
 
-## 11. Final Project Summary
+## 11. Current Scope, Verification & Limitations
 
-SahayakAI is now a fully functional, professional, secure, and medically responsible elderly healthcare AI platform:
-- **AI Output Fixed**: Confidence values properly display as percentages (e.g. 70%), risk scores display 1-10 with levels (`Low`, `Moderate`, `High`, `Critical`).
-- **Authentic RAG Citations**: Citations are dynamically retrieved from real ingested government and official medical PDFs (WHO, MoHFW, ICMR).
-- **Permanent Database Memory**: Full surveys and AI analysis reports are stored permanently in PostgreSQL/SQLite.
-- **JWT Authorization**: User data isolation is enforced across all endpoints.
-- **React Patient History Dashboard**: Intuitive, professional UI component displaying patient profile, survey history, and report comparisons.
-- **Thoroughly Verified**: All edge cases and workflow scripts tested and passing cleanly.
+Feature presence is not the same as production validation. Run backend tests, frontend lint/build, authorization checks, and end-to-end workflows against the current commit before claiming a feature is verified.
+
+- Database credentials and JWT signing secrets must be supplied through `backend/.env`; create it from `backend/.env.example`.
+- If the FAISS index is unavailable, RAG now returns no sources instead of fabricating a guideline or citation.
+- AI agents remain LLM-driven and are not clinically calibrated. Risk scores and possible conditions are informational model outputs, not validated clinical measurements.
+- The schema currently uses SQLAlchemy `create_all`; add Alembic migrations before evolving deployed databases.
+- Do not use real patient data until consent, privacy, retention, encryption, access controls, audit logging, and applicable legal/regulatory requirements have been independently reviewed.
+- Historical test claims are not a substitute for a fresh test run on the current commit.

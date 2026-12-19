@@ -63,19 +63,12 @@ def retrieve_documents(query, k=5):
     and returns both the formatted text context and structured source citations.
     """
 
+    # Never invent a guideline, citation, URL, page number, or relevance score.
+    # If the local index is unavailable, downstream agents receive an explicit
+    # empty retrieval result and must not present it as source-grounded evidence.
     fallback_response = {
-        "context": "ICMR & WHO Clinical Management Guidelines: Patient evaluation requires systematic symptom analysis, vital sign assessment, and comorbidity review. Symptom presentation should be categorized into mild, moderate, or acute severe presentation based on objective clinical indicators.",
-        "sources": [
-            {
-                "title": "ICMR Standard Treatment Guidelines for Primary Healthcare",
-                "organization": "Indian Council of Medical Research (ICMR)",
-                "page_section": "Clinical Triage & Risk Assessment",
-                "url": "",
-                "source_file": "icmr_triage_guidelines.pdf",
-                "score": 0.85,
-                "snippet": "Patients presenting with acute or chronic symptoms must undergo systematic risk categorization. High risk status requires red-flag indicators such as severe dyspnea, acute chest pain, or altered consciousness."
-            }
-        ]
+        "context": "",
+        "sources": []
     }
 
     if vector_store is None:
