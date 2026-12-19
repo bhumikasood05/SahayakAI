@@ -1,6 +1,8 @@
 # SahayakAI - Multi-Agent RAG Elderly Healthcare Platform 🩺🤖
 
-SahayakAI is a state-of-the-art, medically responsible, multi-agent AI system with Retrieval-Augmented Generation (RAG) designed specifically for elderly healthcare assessment, symptom analysis, disease risk evaluation, medication safety, and clinical decision support.
+SahayakAI is an educational elderly-care support prototype combining FastAPI, React, LangGraph, retrieval-augmented generation (RAG), and patient records. It organizes reported information into cautious summaries for discussion with a qualified healthcare professional.
+
+> **Important safety notice:** This is not a medical device, diagnostic system, emergency service, or substitute for a licensed clinician. AI-generated conditions, risk labels, medication information, and care suggestions may be incomplete or incorrect and have not been clinically validated. Never use outputs to start, stop, or change medication or delay urgent care. Citations must originate from retrieved local documents; an unavailable index is not medical evidence. Use synthetic data for demos and never upload identifiable patient information to an unapproved environment.
 
 ---
 
@@ -254,12 +256,13 @@ cd backend
 
 ---
 
-## 11. Final Project Summary
+## 11. Current Scope, Verification & Limitations
 
-SahayakAI is now a fully functional, professional, secure, and medically responsible elderly healthcare AI platform:
-- **AI Output Fixed**: Confidence values properly display as percentages (e.g. 70%), risk scores display 1-10 with levels (`Low`, `Moderate`, `High`, `Critical`).
-- **Authentic RAG Citations**: Citations are dynamically retrieved from real ingested government and official medical PDFs (WHO, MoHFW, ICMR).
-- **Permanent Database Memory**: Full surveys and AI analysis reports are stored permanently in PostgreSQL/SQLite.
-- **JWT Authorization**: User data isolation is enforced across all endpoints.
-- **React Patient History Dashboard**: Intuitive, professional UI component displaying patient profile, survey history, and report comparisons.
-- **Thoroughly Verified**: All edge cases and workflow scripts tested and passing cleanly.
+Feature presence is not the same as production validation. Run backend tests, frontend lint/build, authorization checks, and end-to-end workflows against the current commit before claiming a feature is verified.
+
+- Database credentials and JWT signing secrets must be supplied through `backend/.env`; create it from `backend/.env.example`.
+- If the FAISS index is unavailable, RAG now returns no sources instead of fabricating a guideline or citation.
+- AI agents remain LLM-driven and are not clinically calibrated. Risk scores and possible conditions are informational model outputs, not validated clinical measurements.
+- The schema currently uses SQLAlchemy `create_all`; add Alembic migrations before evolving deployed databases.
+- Do not use real patient data until consent, privacy, retention, encryption, access controls, audit logging, and applicable legal/regulatory requirements have been independently reviewed.
+- Historical test claims are not a substitute for a fresh test run on the current commit.
