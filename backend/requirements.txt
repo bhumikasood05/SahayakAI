@@ -9,12 +9,16 @@ python-jose[cryptography]
 python-multipart
 python-dotenv
 email-validator
+pypdf
 langchain
 langchain-community
 langchain-text-splitters
 langchain-huggingface
+langchain-groq
 langgraph
+langsmith
 sentence-transformers
 faiss-cpu
 groq
 google-generativeai
+google-genai
